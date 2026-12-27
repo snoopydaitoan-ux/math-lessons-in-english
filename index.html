@@ -168,6 +168,14 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#4338CA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MathEN" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 </head>
 <body class="bg-gradient-to-br from-sky-50 via-indigo-50/50 to-amber-50/40 text-slate-800 h-screen overflow-hidden flex flex-col">
 
@@ -372,6 +380,43 @@
     <button id="dock-sound-btn" type="button" onclick="toggleSoundMute()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 flex items-center justify-center transition cursor-pointer" title="Bật / Tắt âm thanh hiệu ứng">
       <i data-lucide="volume-2" id="dock-sound-icon" class="w-3.5 h-3.5"></i>
     </button>
+    <button id="dock-install-btn" type="button" onclick="triggerPwaInstall()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm transition cursor-pointer" title="Cài thành ứng dụng gắn ra màn hình chính / Dock">
+      <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+      <span class="hidden sm:inline">Cài App</span>
+    </button>
+  </div>
+
+  <!-- PWA INSTALL GUIDE MODAL (iPhone / MacBook / Android) -->
+  <div id="pwa-install-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="bg-gradient-to-r from-indigo-700 via-violet-700 to-sky-600 text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/30 flex items-center justify-center text-lg">📲</div>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold leading-tight">Gắn App lên Màn hình chính</h3>
+            <p class="text-[11px] text-indigo-100">Mở toàn màn hình như ứng dụng thật</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePwaInstallModal()" class="p-1.5 rounded-xl hover:bg-white/20 text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 space-y-1">
+          <div class="font-extrabold text-indigo-950">💻 Trên MacBook / Windows (Chrome):</div>
+          <div>Bấm biểu tượng <strong>Cài đặt (màn hình có mũi tên ↓)</strong> ở góc phải thanh địa chỉ Chrome → bấm <strong>Install</strong>. App sẽ tự gắn ra Dock / Desktop!</div>
+        </div>
+        <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 space-y-1">
+          <div class="font-extrabold text-sky-950">📱 Trên iPhone / iPad (Safari):</div>
+          <div>Bấm nút <strong>Chia sẻ (biểu tượng mũi tên lên ⬆️)</strong> ở thanh dưới → chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.</div>
+        </div>
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 space-y-1">
+          <div class="font-extrabold text-emerald-950">🤖 Trên điện thoại Android (Chrome):</div>
+          <div>Bấm dấu <strong>⋮ (3 chấm)</strong> góc trên bên phải → chọn <strong>Cài đặt ứng dụng / Thêm vào màn hình chính</strong>.</div>
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="button" onclick="closePwaInstallModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">Đã hiểu</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- FLOATING ACTIVITY COUNTDOWN TIMER POPOVER -->
@@ -9450,6 +9495,44 @@ function toggleToolbarCollapse() {
 
   if (window.lucide) lucide.createIcons();
 })();
+
+
+// =========================================================================
+// PWA INSTALL & SERVICE WORKER (Home Screen / Dock Standalone App)
+// =========================================================================
+let deferredPwaPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+});
+
+function closePwaInstallModal() {
+  const m = document.getElementById('pwa-install-modal');
+  if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+}
+
+async function triggerPwaInstall() {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    try {
+      const choice = await deferredPwaPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        showToast('🎉 Đang gắn Math Lessons in English lên màn hình!', 'success');
+      }
+    } catch (e) {}
+    deferredPwaPrompt = null;
+    return;
+  }
+  const m = document.getElementById('pwa-install-modal');
+  if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+}
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 
 </script>
 </body>
