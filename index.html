@@ -121,6 +121,49 @@
     @media (max-width: 767px) {
       html, body { height: auto; overflow-y: auto; }
     }
+  
+    /* === CLASSROOM TEACHING TOOLKIT (Formula Mask, Gift Box, Scratchpad) === */
+    .formula-box {
+      position: relative;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    .formula-box.is-hidden .formula-content {
+      filter: blur(8px);
+      opacity: 0.12;
+      user-select: none;
+      pointer-events: none;
+    }
+    .formula-mask {
+      display: none;
+    }
+    .formula-box.is-hidden .formula-mask {
+      display: flex;
+    }
+    @keyframes giftWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-2.5deg) scale(1.025); }
+      75% { transform: rotate(2.5deg) scale(1.025); }
+    }
+    .gift-box-idle:hover {
+      animation: giftWiggle 0.45s ease-in-out infinite;
+    }
+    #annotation-canvas {
+      touch-action: none;
+    }
+    .board-mode-white {
+      background-color: #ffffff;
+    }
+    .board-mode-grid {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(14, 165, 233, 0.20) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(14, 165, 233, 0.20) 1px, transparent 1px),
+        linear-gradient(to right, rgba(14, 165, 233, 0.38) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(14, 165, 233, 0.38) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    }
+
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -131,8 +174,324 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- ===================== ADMIN & TEACHER AUTH PORTAL ===================== -->
+  <div id="auth-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950 overflow-hidden">
+    <div class="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-sky-500/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-fuchsia-500/20 blur-3xl"></div>
+
+    <div class="relative w-full max-w-md rounded-3xl bg-white/95 backdrop-blur-xl shadow-2xl border border-white/40 overflow-hidden fade-in">
+      <!-- Compact Brand Header -->
+      <div class="bg-gradient-to-r from-indigo-700 via-violet-700 to-fuchsia-600 px-6 py-4 text-white flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/35 flex items-center justify-center shadow-md shrink-0">
+          <svg viewBox="0 0 56 56" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Math Lessons in English Logo">
+            <rect x="3" y="3" width="50" height="50" rx="15" fill="#0F172A" fill-opacity="0.75" stroke="white" stroke-opacity="0.4" stroke-width="1.5"/>
+            <path d="M9 38C15 38 18 20 26 24C33 27.5 36 39 47 19" stroke="#38BDF8" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M16 15.5H34.5C35.6 15.5 36.2 16.4 35.8 17.4L34.4 20.2H22.2L29.2 27.4C29.7 27.9 29.7 28.6 29.2 29.1L22.2 36.2H35.2V40.5H16C14.9 40.5 14.3 39.3 15 38.4L23.5 28.2L15 17.8C14.3 16.9 14.9 15.5 16 15.5Z" fill="#FFFFFF"/>
+            <path d="M42.5 8.5L44 12.2L47.7 13.7L44 15.2L42.5 18.9L41 15.2L37.3 13.7L41 12.2L42.5 8.5Z" fill="#FDE047"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h2 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight truncate">Math Lessons in English</h2>
+          <p class="text-[11px] text-amber-200 font-semibold mt-0.5 truncate">Developed by Tran Dai Toan</p>
+        </div>
+      </div>
+
+      <!-- Auth Card Body -->
+      <div class="p-6 space-y-4 bg-white">
+        <!-- Mode Switcher: Sign In vs Teacher Register -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200">
+          <button type="button" id="auth-tab-login" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm transition">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Đăng nhập</span>
+          </button>
+          <button type="button" id="auth-tab-register" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Đăng ký GV</span>
+          </button>
+        </div>
+
+        <!-- Form 1: Sign In (Admin & Approved Teachers) -->
+        <form id="form-login" class="space-y-3.5">
+          <div>
+            <label for="login-email" class="block text-xs font-bold text-slate-700 mb-1">Email tài khoản</label>
+            <input id="login-email" type="email" required autocomplete="username" placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+            <div class="relative">
+              <input id="login-password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..." class="w-full pl-3.5 pr-11 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" data-toggle-pwd="login-password" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div id="login-msg" class="hidden text-xs font-semibold rounded-xl px-3.5 py-2.5"></div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-sm font-extrabold shadow-md hover:from-indigo-700 hover:to-fuchsia-700 transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Đăng nhập · Sign In</span>
+          </button>
+        </form>
+
+        <!-- Form 2: Teacher Registration (Requires Admin Approval) -->
+        <form id="form-register" class="hidden space-y-3">
+          <div>
+            <label for="reg-name" class="block text-xs font-bold text-slate-700 mb-1">Họ và tên Giáo viên</label>
+            <input id="reg-name" type="text" required placeholder="VD: Nguyễn Văn A" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="reg-school" class="block text-xs font-bold text-slate-700 mb-1">Trường / Đơn vị công tác</label>
+            <input id="reg-school" type="text" required placeholder="VD: Trường THPT Võ Thị Sáu" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="reg-email" class="block text-xs font-bold text-slate-700 mb-1">Email đăng ký</label>
+            <input id="reg-email" type="email" required placeholder="giaovien@gmail.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="reg-password" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu (tối thiểu 6 kí tự)</label>
+            <div class="relative">
+              <input id="reg-password" type="password" required minlength="6" placeholder="Tạo mật khẩu..." class="w-full pl-3.5 pr-11 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button type="button" data-toggle-pwd="reg-password" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div id="register-msg" class="hidden text-xs font-semibold rounded-xl px-3.5 py-2.5"></div>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-sm font-extrabold shadow-md hover:from-emerald-600 hover:to-teal-700 transition flex items-center justify-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Gửi yêu cầu đăng ký</span>
+          </button>
+          <p class="text-[11px] text-slate-400 text-center">Tài khoản giáo viên sau khi đăng ký cần được <strong>Admin phê duyệt</strong> mới có thể đăng nhập.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ADMIN & REAL-TIME CLOUD SYNC MODAL ===================== -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden fade-in flex flex-col max-h-[88vh]">
+      <div class="bg-gradient-to-r from-indigo-700 via-violet-700 to-fuchsia-600 text-white px-5 py-3.5 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/30 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5 text-amber-300"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold leading-tight">Quản trị &amp; Đồng bộ Thời gian thực</h3>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span class="text-[11px] text-indigo-100">Admin: snoopy.daitoan@gmail.com</span>
+              <span id="cloud-status-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-white">⚪ Chế độ cục bộ</span>
+            </div>
+          </div>
+        </div>
+        <button id="admin-modal-close" type="button" class="p-1.5 rounded-xl hover:bg-white/20 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Admin Modal Top Switcher -->
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 shrink-0">
+        <button type="button" id="admin-tab-teachers" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition">👥 Duyệt Giáo viên</button>
+        <button type="button" id="admin-tab-cloud" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-sky-50 hover:text-sky-700 transition">📊 Đồng bộ Google Sheet (Thời gian thực)</button>
+      </div>
+
+      <!-- Panel A: Teacher Approvals -->
+      <div id="admin-panel-teachers" class="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <div class="px-5 py-2.5 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1.5" id="admin-filter-btns">
+            <button type="button" data-admin-filter="all" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white">Tất cả</button>
+            <button type="button" data-admin-filter="pending" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-amber-50">Chờ duyệt</button>
+            <button type="button" data-admin-filter="approved" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50">Đã duyệt</button>
+          </div>
+          <span id="admin-stats-label" class="text-xs font-bold text-slate-500">0 tài khoản</span>
+        </div>
+        <div id="admin-teachers-list" class="p-5 space-y-2.5 overflow-y-auto flex-1"></div>
+      </div>
+
+      <!-- Panel B: Google Sheet Real-Time Sync Settings -->
+      <div id="admin-panel-cloud" class="hidden p-5 space-y-4 overflow-y-auto flex-1">
+        <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-extrabold text-emerald-950">📊 Kết nối Google Sheet (Apps Script · Miễn phí)</span>
+            <span id="cloud-conn-badge" class="text-[11px] font-bold text-slate-500">Chưa kết nối</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Dán đường dẫn <strong>Web App (Apps Script)</strong> của Google Sheet để <strong>toàn bộ dữ liệu</strong> (tài khoản &amp; duyệt giáo viên, ảnh công thức SGK, từ vựng Flashcards đã thuộc, tiến độ Trắc nghiệm, kế hoạch dạy học và thông báo lớp) tự động đồng bộ <strong>liên tục giữa mọi máy tính và điện thoại</strong>.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="cloud-db-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" id="btn-cloud-connect" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-extrabold hover:from-emerald-700 hover:to-teal-700 transition shadow-sm shrink-0">Lưu &amp; Kết nối</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" id="btn-cloud-push" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">⬆ Đẩy dữ liệu lên Sheet</button>
+            <button type="button" id="btn-cloud-share-link" class="px-3 py-1.5 rounded-xl bg-white border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-50 transition">🔗 Chép link đồng bộ cho Điện thoại</button>
+            <button type="button" id="btn-copy-gas-code" class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition">📋 Chép mã Apps Script</button>
+            <button type="button" id="btn-export-backup" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 transition">💾 Xuất sao lưu (.json)</button>
+            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-100 transition">
+              📂 Nhập sao lưu (.json)
+              <input type="file" id="inp-import-backup" accept="application/json,.json" class="hidden" />
+            </label>
+            <button type="button" id="btn-cloud-disconnect" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100 transition">Ngắt kết nối</button>
+          </div>
+        </div>
+
+        <!-- Live Broadcast Notice to All Connected Devices -->
+        <div class="rounded-2xl bg-amber-50/80 border border-amber-200 p-4 space-y-2.5">
+          <div class="text-xs sm:text-sm font-extrabold text-amber-950">📢 Thông báo trực tiếp tới mọi thiết bị (Web &amp; Điện thoại)</div>
+          <div class="flex gap-2">
+            <input id="cloud-notice-input" type="text" placeholder="VD: Lớp 12A1 hôm nay ôn Bài 11 Nguyên hàm..." class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <button type="button" id="btn-cloud-notice-send" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold hover:bg-amber-600 transition shrink-0">Phát ngay</button>
+            <button type="button" id="btn-cloud-notice-clear" class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-100 transition shrink-0">Tắt</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-[11px] text-slate-600 space-y-1 leading-relaxed">
+          <div class="font-extrabold text-slate-800">Hướng dẫn tạo Google Sheet đồng bộ trong 1 phút (không cần Firebase):</div>
+          <div>1. Tạo 1 <strong>Google Sheet mới</strong> trên Drive → chọn menu <strong>Tiện ích mở rộng (Extensions) → Apps Script</strong>.</div>
+          <div>2. Bấm nút <strong>📋 Chép mã Apps Script</strong> ở trên, xóa hết code cũ rồi dán vào → bấm biểu tượng <strong>Lưu (💾)</strong>.</div>
+          <div>3. Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment) → Ứng dụng web (Web app)</strong> → mục <em>Người có quyền truy cập</em> chọn <strong>Bất kỳ ai (Anyone)</strong> → <strong>Triển khai</strong>.</div>
+          <div>4. Copy đường dẫn <code>https://script.google.com/macros/s/.../exec</code> dán vào ô trên (hoặc gửi cho trợ lý gắn cố định vào <code>index.html</code>).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Compact Single-Row Top Header (Zero-Scroll Shell) -->
-  <header class="shrink-0 z-40 bg-gradient-to-r from-indigo-700 via-violet-700 to-fuchsia-600 text-white shadow-md border-b border-white/15">
+    <!-- ===================== FLOATING CLASSROOM TEACHING DOCK (Bottom-Left) ===================== -->
+  <div id="teaching-dock" class="fixed bottom-3 left-3 z-40 flex items-center gap-1.5 bg-slate-900/92 backdrop-blur-md text-white px-2 py-1.5 rounded-2xl shadow-2xl border border-slate-700/80 select-none">
+    <button id="dock-draw-btn" type="button" onclick="toggleAnnotationMode()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-sm transition cursor-pointer" title="Mở bút viết / bảng trắng / giấy ô ly trực tiếp trên màn hình">
+      <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+      <span id="dock-draw-text">Bút viết</span>
+    </button>
+    <button id="dock-formula-btn" type="button" onclick="toggleAllFormulas()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer" title="Ẩn hoặc hiện tất cả công thức KaTeX (nhấn từng công thức để mở lẻ)">
+      <i data-lucide="eye-off" id="dock-formula-icon" class="w-3.5 h-3.5"></i>
+      <span id="dock-formula-text">Ẩn CT</span>
+    </button>
+    <button id="dock-timer-btn" type="button" onclick="toggleMiniTimerPopover()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-sm transition cursor-pointer" title="Đồng hồ đếm ngược hoạt động nhóm / Think-Pair-Share">
+      <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+      <span id="dock-timer-badge" class="font-mono">02:00</span>
+    </button>
+    <button id="dock-sound-btn" type="button" onclick="toggleSoundMute()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 flex items-center justify-center transition cursor-pointer" title="Bật / Tắt âm thanh hiệu ứng">
+      <i data-lucide="volume-2" id="dock-sound-icon" class="w-3.5 h-3.5"></i>
+    </button>
+  </div>
+
+  <!-- FLOATING ACTIVITY COUNTDOWN TIMER POPOVER -->
+  <div id="mini-timer-popover" class="hidden fixed bottom-16 left-3 z-40 w-72 bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700 p-3.5 space-y-3 select-none">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+        <i data-lucide="timer" class="w-3.5 h-3.5"></i> Hẹn giờ hoạt động lớp
+      </span>
+      <button type="button" onclick="toggleMiniTimerPopover(false)" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded-lg hover:bg-slate-800 cursor-pointer">✕</button>
+    </div>
+    <div class="text-center bg-slate-950/70 rounded-xl py-2.5 border border-slate-800">
+      <div id="mini-timer-display" class="font-mono text-3xl font-extrabold tracking-widest text-teal-300">02:00</div>
+      <div id="mini-timer-label" class="text-[11px] text-slate-400 font-semibold mt-0.5">Think–Pair–Share (2 phút)</div>
+    </div>
+    <div class="grid grid-cols-5 gap-1">
+      <button type="button" onclick="setMiniTimerPreset(120)" class="py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-bold transition cursor-pointer">2p</button>
+      <button type="button" onclick="setMiniTimerPreset(180)" class="py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-bold transition cursor-pointer">3p</button>
+      <button type="button" onclick="setMiniTimerPreset(240)" class="py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-bold transition cursor-pointer">4p</button>
+      <button type="button" onclick="setMiniTimerPreset(300)" class="py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-bold transition cursor-pointer">5p</button>
+      <button type="button" onclick="setMiniTimerPreset(600)" class="py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-[11px] font-bold transition cursor-pointer">10p</button>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="mini-timer-toggle-btn" type="button" onclick="toggleMiniTimerRun()" class="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-extrabold transition cursor-pointer">▶ Bắt đầu</button>
+      <button type="button" onclick="resetMiniTimer()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer" title="Đặt lại">↺</button>
+    </div>
+  </div>
+
+  <!-- ===================== FULLSCREEN WRITING & SCRATCHPAD OVERLAY ===================== -->
+  <div id="annotation-layer" class="fixed inset-0 z-50 hidden pointer-events-none">
+    <canvas id="annotation-canvas" class="w-full h-full block pointer-events-auto cursor-crosshair"></canvas>
+
+    <!-- Floating Text & Math Symbol Input Box -->
+    <div id="canvas-text-box" class="hidden fixed z-[60] bg-white/95 backdrop-blur rounded-2xl shadow-2xl border-2 border-indigo-500 p-2.5 flex flex-col gap-2 pointer-events-auto w-[270px]">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold uppercase text-indigo-700">Chèn chữ / Ký hiệu Toán</span>
+        <button type="button" onclick="cancelCanvasText()" class="text-slate-400 hover:text-rose-600 text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <input id="canvas-text-input" type="text" placeholder="Nhập nội dung hoặc bấm ký hiệu..." class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <div class="flex flex-wrap gap-1">
+        <button type="button" onclick="insertMathSymbol('Δ')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">Δ</button>
+        <button type="button" onclick="insertMathSymbol('x̄')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">x̄</button>
+        <button type="button" onclick="insertMathSymbol('s²')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">s²</button>
+        <button type="button" onclick="insertMathSymbol('σ')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">σ</button>
+        <button type="button" onclick="insertMathSymbol('∫')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">∫</button>
+        <button type="button" onclick="insertMathSymbol('∑')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">∑</button>
+        <button type="button" onclick="insertMathSymbol('√')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">√</button>
+        <button type="button" onclick="insertMathSymbol('≤')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">≤</button>
+        <button type="button" onclick="insertMathSymbol('≥')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">≥</button>
+        <button type="button" onclick="insertMathSymbol('≈')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">≈</button>
+        <button type="button" onclick="insertMathSymbol('⇒')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">⇒</button>
+        <button type="button" onclick="insertMathSymbol('∈')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">∈</button>
+        <button type="button" onclick="insertMathSymbol('∞')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">∞</button>
+        <button type="button" onclick="insertMathSymbol('π')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-xs font-mono font-bold text-slate-800 cursor-pointer">π</button>
+      </div>
+      <div class="flex justify-end gap-1.5">
+        <button type="button" onclick="cancelCanvasText()" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Hủy</button>
+        <button type="button" onclick="commitCanvasText()" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Đặt lên bảng</button>
+      </div>
+    </div>
+
+    <!-- Draggable & Collapsible Annotation Toolbar -->
+    <div id="annotation-toolbar" style="top: 72px; left: 50%; transform: translateX(-50%);" class="fixed z-[60] pointer-events-auto bg-slate-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-slate-700 px-3 py-2 max-w-[96vw] select-none">
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="toolbar-drag-handle" class="px-2 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white cursor-move flex items-center gap-1.5 text-xs font-bold" title="Kéo để di chuyển thanh công cụ">
+          <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Bảng viết</span>
+        </div>
+
+        <button type="button" onclick="toggleToolbarCollapse()" id="toolbar-collapse-btn" class="w-7 h-7 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs cursor-pointer" title="Thu gọn / Mở rộng">
+          <span id="toolbar-collapse-icon">▲</span>
+        </button>
+
+        <div id="toolbar-tools-body" class="flex flex-wrap items-center gap-2">
+          <!-- Drawing Tools -->
+          <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+            <button type="button" onclick="setDrawTool('pen')" id="tool-pen" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-600 text-white cursor-pointer" title="Bút viết">✏️ Bút</button>
+            <button type="button" onclick="setDrawTool('highlighter')" id="tool-highlighter" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 cursor-pointer" title="Bút dạ quang">🖍️ Dạ quang</button>
+            <button type="button" onclick="setDrawTool('text')" id="tool-text" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 cursor-pointer" title="Gõ chữ hoặc ký hiệu toán">🔤 Chữ/Toán</button>
+            <button type="button" onclick="setDrawTool('eraser')" id="tool-eraser" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 cursor-pointer" title="Tẩy nét vẽ">🧹 Tẩy</button>
+          </div>
+
+          <!-- High-Contrast Color Palette -->
+          <div class="flex items-center gap-1.5 bg-slate-800 px-2 py-1.5 rounded-xl" title="Chọn màu mực">
+            <button type="button" onclick="setDrawColor('#e11d48')" data-color="#e11d48" class="color-swatch w-5 h-5 rounded-full bg-rose-600 ring-2 ring-white scale-110 transition cursor-pointer" title="Đỏ"></button>
+            <button type="button" onclick="setDrawColor('#2563eb')" data-color="#2563eb" class="color-swatch w-5 h-5 rounded-full bg-blue-600 opacity-80 hover:opacity-100 transition cursor-pointer" title="Xanh dương"></button>
+            <button type="button" onclick="setDrawColor('#059669')" data-color="#059669" class="color-swatch w-5 h-5 rounded-full bg-emerald-600 opacity-80 hover:opacity-100 transition cursor-pointer" title="Xanh lá"></button>
+            <button type="button" onclick="setDrawColor('#0f172a')" data-color="#0f172a" class="color-swatch w-5 h-5 rounded-full bg-slate-950 border border-slate-500 opacity-80 hover:opacity-100 transition cursor-pointer" title="Đen"></button>
+            <button type="button" onclick="setDrawColor('#facc15')" data-color="#facc15" class="color-swatch w-5 h-5 rounded-full bg-yellow-400 opacity-80 hover:opacity-100 transition cursor-pointer" title="Vàng dạ quang"></button>
+            <button type="button" onclick="setDrawColor('#ffffff')" data-color="#ffffff" class="color-swatch w-5 h-5 rounded-full bg-white border border-slate-400 opacity-80 hover:opacity-100 transition cursor-pointer" title="Trắng"></button>
+          </div>
+
+          <!-- 3 Stroke Sizes -->
+          <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl" title="Cỡ nét vẽ">
+            <button type="button" onclick="setStrokeSize(2.5)" id="size-2.5" class="size-btn w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:bg-slate-700 cursor-pointer" title="Nét mảnh"><span class="w-1.5 h-1.5 rounded-full bg-current"></span></button>
+            <button type="button" onclick="setStrokeSize(5)" id="size-5" class="size-btn w-7 h-7 rounded-lg flex items-center justify-center bg-teal-600 text-white cursor-pointer" title="Nét vừa"><span class="w-2.5 h-2.5 rounded-full bg-current"></span></button>
+            <button type="button" onclick="setStrokeSize(10)" id="size-10" class="size-btn w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:bg-slate-700 cursor-pointer" title="Nét đậm"><span class="w-3.5 h-3.5 rounded-full bg-current"></span></button>
+          </div>
+
+          <!-- Board Modes -->
+          <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl" title="Chế độ nền bảng">
+            <button type="button" onclick="setBoardMode('transparent')" id="bmode-transparent" class="px-2 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer">Đè trang</button>
+            <button type="button" onclick="setBoardMode('white')" id="bmode-white" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 cursor-pointer">Trắng</button>
+            <button type="button" onclick="setBoardMode('grid')" id="bmode-grid" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 cursor-pointer">Ô ly</button>
+          </div>
+
+          <!-- Undo & Clear -->
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="undoAnnotation()" class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold cursor-pointer" title="Hoàn tác">↶ Hoàn tác</button>
+            <button type="button" onclick="clearAnnotationCanvas()" class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-rose-300 text-xs font-bold cursor-pointer" title="Xóa hết">🗑️ Xóa</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="toggleAnnotationMode(false)" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-sm cursor-pointer">
+          ✕ Tắt viết
+        </button>
+      </div>
+    </div>
+  </div>
+
+<header class="shrink-0 z-40 bg-gradient-to-r from-indigo-700 via-violet-700 to-fuchsia-600 text-white shadow-md border-b border-white/15">
     <div class="max-w-7xl mx-auto px-3 sm:px-5 h-15 py-2 flex items-center justify-between gap-2">
       <!-- Modern Stylish SVG Logo + Brand -->
       <div class="flex items-center gap-2 min-w-0 shrink-0">
@@ -196,17 +555,32 @@
         </button>
       </nav>
 
-      <!-- Right Grade Badge (Only on wide 2xl displays so nav never clips) -->
-      <div class="hidden 2xl:flex items-center gap-1.5 shrink-0">
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur border border-white/25 text-xs font-semibold text-white">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
-          <span>Grades 10–12</span>
-        </div>
+      <!-- Compact Logged-in User Pill + Admin Approval + Sign Out -->
+      <div id="header-user-wrap" class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-admin-panel" type="button" title="Phê duyệt tài khoản giáo viên" class="hidden relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-extrabold transition shadow-sm shrink-0">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Duyệt GV</span>
+          <span id="admin-pending-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold leading-tight">0</span>
+        </button>
+        <span id="header-user-pill" class="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur border border-white/25 text-[11px] font-bold text-white max-w-[165px] truncate">
+          <i data-lucide="user-check" class="w-3.5 h-3.5 text-amber-300 shrink-0"></i>
+          <span id="header-user-label" class="truncate">Admin</span>
+        </span>
+        <button id="btn-logout" type="button" title="Đăng xuất" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-bold transition shrink-0">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Sign Out</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- Full-Viewport Main Stage (Zero Vertical Scroll) -->
+  <!-- Live Real-Time Broadcast Bar (Synced from Admin to all Web & Phone clients) -->
+  <div id="live-notice-bar" class="hidden shrink-0 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 border-b border-amber-200 px-4 py-1.5 text-xs text-amber-950 flex items-center justify-center gap-2 font-semibold">
+    <span class="inline-flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+    <span id="live-notice-text" class="truncate"></span>
+  </div>
+
   <main class="flex-1 min-h-0 max-w-7xl w-full mx-auto px-4 sm:px-6 py-3 overflow-hidden flex flex-col">
 
     <!-- ===================== TAB 1: CURRICULUM ===================== -->
@@ -351,6 +725,10 @@
             <button data-lang="bilingual" class="quiz-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm">Song ngữ</button>
             <button data-lang="en" class="quiz-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">English</button>
             <button data-lang="vi" class="quiz-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900">Tiếng Việt</button>
+          </div>
+          <div class="inline-flex rounded-xl bg-amber-50 border border-amber-200 p-1">
+            <button type="button" data-quiz-mode="standard" class="quiz-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition cursor-pointer">📋 Trắc nghiệm</button>
+            <button type="button" data-quiz-mode="giftbox" class="quiz-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold text-amber-900 hover:bg-amber-100 transition cursor-pointer">🎁 Hộp quà bí mật</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
@@ -5597,6 +5975,7 @@ function addSavedSgkImage(lessonId, dataUrl, caption) {
     if (!Array.isArray(all[lessonId])) all[lessonId] = [];
     all[lessonId].push({ id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), src: dataUrl, caption: caption || 'Ảnh công thức cắt từ SGK' });
     localStorage.setItem(SGK_IMG_STORAGE_KEY, JSON.stringify(all));
+    if (typeof pushSgkImagesToCloud === "function") pushSgkImagesToCloud(all);
     return true;
   } catch (e) {
     console.warn('Storage full for SGK image crops');
@@ -5610,6 +5989,7 @@ function removeSavedSgkImage(lessonId, imgId) {
     if (Array.isArray(all[lessonId])) {
       all[lessonId] = all[lessonId].filter(x => x.id !== imgId);
       localStorage.setItem(SGK_IMG_STORAGE_KEY, JSON.stringify(all));
+      if (typeof pushSgkImagesToCloud === "function") pushSgkImagesToCloud(all);
     }
   } catch (e) {}
 }
@@ -6128,6 +6508,7 @@ const state = {
   glossPage: 0,
   quizIdx: 0,
   scriptPage: 0,
+  user: null, // { role: 'teacher'|'student', name, grade?, className? }
   voicePreset: 'uk-f',
   voiceRate: 0.92,
   plan: { 10: {}, 11: {}, 12: {} }, // lessonId -> periods
@@ -6189,13 +6570,19 @@ function loadSavedState() {
     if (rawPlan) state.plan = JSON.parse(rawPlan);
     const rawMast = localStorage.getItem('mathen_mastered_v1');
     if (rawMast) state.fcMastered = JSON.parse(rawMast);
+    const rawQuiz = localStorage.getItem('mathen_quiz_answers_v1');
+    if (rawQuiz) state.quizAnswers = JSON.parse(rawQuiz);
   } catch (e) { /* ignore in restricted env */ }
 }
-function saveState() {
+function saveState(skipCloudPush = false) {
   try {
     localStorage.setItem('mathen_plan_v1', JSON.stringify(state.plan));
     localStorage.setItem('mathen_mastered_v1', JSON.stringify(state.fcMastered));
+    localStorage.setItem('mathen_quiz_answers_v1', JSON.stringify(state.quizAnswers || {}));
   } catch (e) { /* ignore */ }
+  if (!skipCloudPush && typeof pushLearningProgressToCloud === 'function') {
+    pushLearningProgressToCloud();
+  }
 }
 
 // ===================== HELPERS =====================
@@ -6791,10 +7178,11 @@ function renderFocusedLessonCard(ch, l, prevPair, nextPair) {
             <button type="button" data-speak-summary-m="${l.id}" class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-white text-xs font-bold shadow-sm hover:from-sky-600 hover:to-blue-700">♂ Nghe EN</button>
           </div>
           <div class="flex items-center gap-1.5">
+            ${(!state.user || state.user.role === 'admin' || state.user.role === 'teacher') ? `
             <label class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition" title="Hoặc nhấn Ctrl+V / ⌘V để dán ảnh cắt từ SGK">
               <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> 📷 Ảnh SGK
               <input type="file" accept="image/*" class="hidden" data-upload-sgk-img="${l.id}"/>
-            </label>
+            </label>` : ''}
             <button type="button" data-zoom-poster="${l.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-indigo-50 hover:text-indigo-700 transition">
               <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Toàn bộ Poster
             </button>
@@ -6820,8 +7208,11 @@ function renderFocusedLessonCard(ch, l, prevPair, nextPair) {
               ${showEn ? `<p class="text-base sm:text-[17px] text-slate-800 leading-relaxed font-medium">${formatMathHtml(sec.en)}</p>` : ''}
 
               ${(sec.tex || sec.formula) ? `
-                <div class="slide-katex katex-formula-box px-4 py-3 rounded-xl bg-gradient-to-r from-indigo-50/90 via-sky-50/80 to-emerald-50/80 border border-indigo-200/80 text-indigo-950 overflow-x-auto text-center shadow-inner">
-                  ${renderKatexFormulaHtml(sec)}
+                <div onclick="this.classList.toggle('is-hidden')" title="Nhấn để ẩn hoặc hiện công thức này" class="formula-box ${window.allFormulasHidden ? 'is-hidden' : ''} slide-katex katex-formula-box px-4 py-3 rounded-xl bg-gradient-to-r from-indigo-50/90 via-sky-50/80 to-emerald-50/80 border border-indigo-200/80 text-indigo-950 overflow-x-auto text-center shadow-inner select-none">
+                  <div class="formula-content">${renderKatexFormulaHtml(sec)}</div>
+                  <div class="formula-mask absolute inset-0 rounded-xl border-2 border-dashed border-amber-500 bg-amber-50/95 items-center justify-center gap-2 text-xs sm:text-sm font-extrabold text-amber-900 px-3">
+                    <span>👁️ Nhấn để mở công thức</span>
+                  </div>
                 </div>` : ''}
 
               ${showViInline ? `
@@ -6850,7 +7241,7 @@ function renderFocusedLessonCard(ch, l, prevPair, nextPair) {
             <div class="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
               ${savedImgs.length > 0 ? `
                 <div class="relative w-full h-full flex items-center justify-center">
-                  <img src="${savedImgs[savedImgs.length - 1].dataUrl}" alt="Ảnh SGK" class="max-h-full max-w-full object-contain rounded-xl border border-indigo-200 shadow-sm bg-white p-1" />
+                  <img src="${savedImgs[savedImgs.length - 1].src || savedImgs[savedImgs.length - 1].dataUrl}" alt="Ảnh SGK" class="max-h-full max-w-full object-contain rounded-xl border border-indigo-200 shadow-sm bg-white p-1" />
                   <button type="button" data-remove-sgk-img="${l.id}::${savedImgs[savedImgs.length - 1].id}" class="absolute top-1.5 right-1.5 px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold shadow hover:bg-rose-700" title="Xóa ảnh SGK để hiện lại hình minh họa">✕ Xóa ảnh</button>
                 </div>
               ` : `
@@ -7187,6 +7578,10 @@ function getFilteredQuiz() {
 }
 
 function renderQuiz() {
+  if (state.quizMode === 'giftbox') {
+    renderGiftBoxQuiz();
+    return;
+  }
   const allForGrade = QUIZ_DATA.filter(q => state.quizGrade === 'all' || String(q.grade) === state.quizGrade);
   let answered = 0, correct = 0, wrong = 0;
   allForGrade.forEach(q => {
@@ -7293,7 +7688,13 @@ function renderQuiz() {
   container.querySelectorAll('[data-quiz-pick]').forEach(btn => {
     btn.addEventListener('click', () => {
       const [qId, oiStr] = btn.dataset.quizPick.split(':');
-      state.quizAnswers[qId] = Number(oiStr);
+      const picked = Number(oiStr);
+      state.quizAnswers[qId] = picked;
+      saveState();
+      const qObj = QUIZ_DATA.find(item => String(item.id) === String(qId));
+      if (qObj && typeof playTone === 'function') {
+        playTone(picked === qObj.ans);
+      }
       renderQuiz();
     });
   });
@@ -7595,8 +7996,1461 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.lucide) lucide.createIcons();
   });
 
+  initAuthPortal();
+  initCloudSyncUI();
   if (window.lucide) lucide.createIcons();
 });
+
+// ===================== AUTHENTICATION (ADMIN & TEACHER APPROVAL) =====================
+const AUTH_STORAGE_KEY = 'mle_user_session_v2';
+const TEACHERS_REGISTRY_KEY = 'mle_teachers_registry_v1';
+const ADMIN_EMAIL = 'snoopy.daitoan@gmail.com';
+const ADMIN_PASS_HASH = '7f6661daa63d40c4002350556bd001d2e97ed5e718b4c86875107a2329c08da5';
+let adminFilterMode = 'all';
+
+// Pure-JS SHA-256 (works on HTTPS, localhost, Canvas, and local file:// with zero plaintext storage)
+function sha256Hex(str) {
+  const utf8 = unescape(encodeURIComponent(str));
+  const K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bytes = [];
+  for (let i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i));
+  const bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while ((bytes.length % 64) !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push((bitLen / Math.pow(2, i * 8)) & 0xff);
+  const rrot = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let c = 0; c < bytes.length; c += 64) {
+    const w = new Array(64);
+    for (let i = 0; i < 16; i++) {
+      w[i] = (bytes[c+i*4]<<24) | (bytes[c+i*4+1]<<16) | (bytes[c+i*4+2]<<8) | bytes[c+i*4+3];
+    }
+    for (let i = 16; i < 64; i++) {
+      const s0 = rrot(w[i-15], 7) ^ rrot(w[i-15], 18) ^ (w[i-15] >>> 3);
+      const s1 = rrot(w[i-2], 17) ^ rrot(w[i-2], 19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let [a, b, d0, d1, e, f, g, h] = H;
+    let c0 = d0, d = d1;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25);
+      const ch = (e & f) ^ ((~e) & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22);
+      const maj = (a & b) ^ (a & c0) ^ (b & c0);
+      const t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0;
+      d = c0; c0 = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c0)|0; H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;
+  }
+  return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
+function loadUserSession() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+
+function saveUserSession(user) {
+  try {
+    if (user) localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
+    else localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch (e) {}
+}
+
+function loadTeachersRegistry() {
+  try {
+    const raw = localStorage.getItem(TEACHERS_REGISTRY_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return [];
+}
+
+function saveTeachersRegistry(list, skipCloud = false) {
+  try {
+    localStorage.setItem(TEACHERS_REGISTRY_KEY, JSON.stringify(list));
+    if (!skipCloud && typeof pushTeachersToCloud === "function") pushTeachersToCloud(list);
+  } catch (e) {}
+}
+
+function updateAdminPendingBadge() {
+  const list = loadTeachersRegistry();
+  const pendingCount = list.filter(t => t.status === 'pending').length;
+  const badge = document.getElementById('admin-pending-badge');
+  if (!badge) return;
+  if (pendingCount > 0) {
+    badge.textContent = String(pendingCount);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function renderAdminTeachersList() {
+  const all = loadTeachersRegistry();
+  const pendingCount = all.filter(t => t.status === 'pending').length;
+  const approvedCount = all.filter(t => t.status === 'approved').length;
+  const statsEl = document.getElementById('admin-stats-label');
+  if (statsEl) statsEl.textContent = `${pendingCount} chờ duyệt · ${approvedCount} đã duyệt`;
+  updateAdminPendingBadge();
+
+  const items = all.filter(t => adminFilterMode === 'all' || t.status === adminFilterMode);
+  const container = document.getElementById('admin-teachers-list');
+  if (!container) return;
+
+  if (items.length === 0) {
+    container.innerHTML = `<div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Chưa có tài khoản giáo viên nào trong mục này.</div>`;
+    return;
+  }
+
+  container.innerHTML = items.map(t => {
+    const badge = t.status === 'approved'
+      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">Đã duyệt</span>'
+      : t.status === 'rejected'
+        ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold">Từ chối</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">Chờ duyệt</span>';
+
+    return `
+      <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900 text-sm">${t.name}</span>
+            ${badge}
+          </div>
+          <div class="text-xs text-indigo-700 font-semibold mt-0.5">${t.email}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${t.school} · Đăng ký: ${t.createdAt}</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          ${t.status !== 'approved' ? `<button type="button" data-approve-teacher="${t.email}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">✓ Duyệt</button>` : ''}
+          ${t.status !== 'rejected' ? `<button type="button" data-reject-teacher="${t.email}" class="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold hover:bg-amber-100 transition">Khóa</button>` : ''}
+          <button type="button" data-delete-teacher="${t.email}" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 transition">Xóa</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('[data-approve-teacher]').forEach(btn => btn.addEventListener('click', () => {
+    const email = btn.dataset.approveTeacher;
+    const list = loadTeachersRegistry().map(t => t.email === email ? { ...t, status: 'approved' } : t);
+    saveTeachersRegistry(list);
+    renderAdminTeachersList();
+    showToast(`Đã phê duyệt tài khoản ${email}!`, 'success');
+  }));
+  container.querySelectorAll('[data-reject-teacher]').forEach(btn => btn.addEventListener('click', () => {
+    const email = btn.dataset.rejectTeacher;
+    const list = loadTeachersRegistry().map(t => t.email === email ? { ...t, status: 'rejected' } : t);
+    saveTeachersRegistry(list);
+    renderAdminTeachersList();
+    showToast(`Đã khóa/từ chối tài khoản ${email}.`, 'info');
+  }));
+  container.querySelectorAll('[data-delete-teacher]').forEach(btn => btn.addEventListener('click', () => {
+    const email = btn.dataset.deleteTeacher;
+    const list = loadTeachersRegistry().filter(t => t.email !== email);
+    saveTeachersRegistry(list);
+    renderAdminTeachersList();
+    showToast(`Đã xóa tài khoản ${email}.`, 'info');
+  }));
+}
+
+function applyUserRole(user) {
+  state.user = user;
+  const authScreen = document.getElementById('auth-screen');
+  const userLabel = document.getElementById('header-user-label');
+  const adminBtn = document.getElementById('btn-admin-panel');
+  const classroomTabBtn = document.querySelector('.tab-btn[data-tab="classroom"]');
+
+  if (!user) {
+    if (authScreen) authScreen.classList.remove('hidden');
+    if (adminBtn) adminBtn.classList.add('hidden');
+    return;
+  }
+
+  if (authScreen) authScreen.classList.add('hidden');
+  if (classroomTabBtn) classroomTabBtn.classList.remove('hidden');
+
+  if (user.role === 'admin') {
+    if (userLabel) userLabel.textContent = `Admin · ${user.name}`;
+    if (adminBtn) adminBtn.classList.remove('hidden');
+    updateAdminPendingBadge();
+  } else {
+    if (userLabel) userLabel.textContent = `GV · ${user.name}`;
+    if (adminBtn) adminBtn.classList.add('hidden');
+  }
+  renderCurriculum();
+  if (window.lucide) lucide.createIcons();
+}
+
+function initAuthPortal() {
+  const tabLogin = document.getElementById('auth-tab-login');
+  const tabReg = document.getElementById('auth-tab-register');
+  const formLogin = document.getElementById('form-login');
+  const formReg = document.getElementById('form-register');
+  const loginMsg = document.getElementById('login-msg');
+  const regMsg = document.getElementById('register-msg');
+
+  function showBoxMsg(el, text, kind) {
+    el.textContent = text;
+    el.className = kind === 'success'
+      ? 'text-xs font-semibold rounded-xl px-3.5 py-2.5 bg-emerald-50 text-emerald-800 border border-emerald-200'
+      : kind === 'warn'
+        ? 'text-xs font-semibold rounded-xl px-3.5 py-2.5 bg-amber-50 text-amber-900 border border-amber-200'
+        : 'text-xs font-semibold rounded-xl px-3.5 py-2.5 bg-rose-50 text-rose-700 border border-rose-200';
+  }
+
+  function setAuthTab(mode) {
+    loginMsg.classList.add('hidden');
+    regMsg.classList.add('hidden');
+    if (mode === 'login') {
+      formLogin.classList.remove('hidden');
+      formReg.classList.add('hidden');
+      tabLogin.className = 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm transition';
+      tabReg.className = 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+    } else {
+      formReg.classList.remove('hidden');
+      formLogin.classList.add('hidden');
+      tabReg.className = 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm transition';
+      tabLogin.className = 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+    }
+  }
+
+  tabLogin.addEventListener('click', () => setAuthTab('login'));
+  tabReg.addEventListener('click', () => setAuthTab('register'));
+
+  // Eye toggle for all password fields
+  document.querySelectorAll('[data-toggle-pwd]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById(btn.dataset.togglePwd);
+      if (!inp) return;
+      const showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      btn.innerHTML = showing
+        ? '<i data-lucide="eye" class="w-4 h-4"></i>'
+        : '<i data-lucide="eye-off" class="w-4 h-4"></i>';
+      if (window.lucide) lucide.createIcons();
+    });
+  });
+
+  // Login submit
+  formLogin.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = (document.getElementById('login-email').value || '').trim().toLowerCase();
+    const pwd = document.getElementById('login-password').value || '';
+    const pwdHash = sha256Hex(pwd);
+
+    if (email === ADMIN_EMAIL && pwdHash === ADMIN_PASS_HASH) {
+      const session = { role: 'admin', name: 'Trần Đại Toàn', email };
+      saveUserSession(session);
+      applyUserRole(session);
+      showToast('Chào mừng Admin Trần Đại Toàn!', 'success');
+      return;
+    }
+
+    const registry = loadTeachersRegistry();
+    const found = registry.find(t => t.email === email);
+    if (!found || found.passHash !== pwdHash) {
+      showBoxMsg(loginMsg, 'Email hoặc mật khẩu chưa chính xác. Vui lòng kiểm tra lại.', 'error');
+      return;
+    }
+    if (found.status === 'pending') {
+      showBoxMsg(loginMsg, 'Tài khoản của bạn đang chờ Admin phê duyệt. Vui lòng đợi Admin kích hoạt!', 'warn');
+      return;
+    }
+    if (found.status === 'rejected') {
+      showBoxMsg(loginMsg, 'Tài khoản này đã bị từ chối hoặc tạm khóa. Vui lòng liên hệ Admin.', 'error');
+      return;
+    }
+
+    const session = { role: 'teacher', name: found.name, email: found.email, school: found.school };
+    saveUserSession(session);
+    applyUserRole(session);
+    showToast(`Chào mừng Giáo viên ${found.name}!`, 'success');
+  });
+
+  // Teacher Registration submit
+  formReg.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = (document.getElementById('reg-name').value || '').trim();
+    const school = (document.getElementById('reg-school').value || '').trim();
+    const email = (document.getElementById('reg-email').value || '').trim().toLowerCase();
+    const pwd = document.getElementById('reg-password').value || '';
+
+    if (email === ADMIN_EMAIL) {
+      showBoxMsg(regMsg, 'Email này là tài khoản Admin mặc định.', 'error');
+      return;
+    }
+    const registry = loadTeachersRegistry();
+    if (registry.some(t => t.email === email)) {
+      showBoxMsg(regMsg, 'Email này đã được đăng ký trước đó. Vui lòng đăng nhập hoặc chờ Admin duyệt.', 'warn');
+      return;
+    }
+
+    const now = new Date().toLocaleString('vi-VN');
+    registry.unshift({
+      name,
+      school,
+      email,
+      passHash: sha256Hex(pwd),
+      status: 'pending',
+      createdAt: now
+    });
+    saveTeachersRegistry(registry);
+    updateAdminPendingBadge();
+    formReg.reset();
+    showBoxMsg(regMsg, 'Đăng ký thành công! Tài khoản đang ở trạng thái CHỜ DUYỆT — Admin sẽ phê duyệt để bạn đăng nhập.', 'success');
+  });
+
+  // Admin Modal controls
+  const adminModal = document.getElementById('admin-modal');
+  const openAdminModal = () => {
+    renderAdminTeachersList();
+    adminModal.classList.remove('hidden');
+    adminModal.classList.add('flex');
+    if (window.lucide) lucide.createIcons();
+  };
+  const closeAdminModal = () => {
+    adminModal.classList.add('hidden');
+    adminModal.classList.remove('flex');
+  };
+  document.getElementById('btn-admin-panel').addEventListener('click', openAdminModal);
+  document.getElementById('admin-modal-close').addEventListener('click', closeAdminModal);
+  adminModal.addEventListener('click', (e) => { if (e.target === adminModal) closeAdminModal(); });
+
+  document.querySelectorAll('[data-admin-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      adminFilterMode = btn.dataset.adminFilter;
+      document.querySelectorAll('[data-admin-filter]').forEach(b => {
+        const act = b.dataset.adminFilter === adminFilterMode;
+        b.className = act
+          ? 'px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white'
+          : 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+      });
+      renderAdminTeachersList();
+    });
+  });
+
+  // Logout
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    saveUserSession(null);
+    applyUserRole(null);
+    setAuthTab('login');
+    document.getElementById('login-password').value = '';
+    showToast('Đã đăng xuất khỏi hệ thống.', 'info');
+  });
+
+  const saved = loadUserSession();
+  if (saved) applyUserRole(saved);
+  else applyUserRole(null);
+}
+
+
+// ===================== REAL-TIME GOOGLE SHEET SYNC (APPS SCRIPT) =====================
+// Dán cố định đường dẫn Google Apps Script Web App (/exec) vào đây trước khi up lên GitHub Pages
+// để MỌI điện thoại & máy tính tự động đồng bộ tức thì mà không cần cấu hình lại:
+const DEFAULT_GAS_SYNC_URL = '';
+const CLOUD_URL_STORAGE_KEY = 'mle_gas_sync_url_v1';
+let sheetSyncUrl = '';
+let cloudConnected = false;
+let sheetPollTimer = null;
+let lastSyncHash = '';
+
+const GAS_TEMPLATE_CODE = `function getOrCreateSheet(ss, name, headers) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    if (headers && headers.length) sh.appendRow(headers);
+  }
+  return sh;
+}
+
+function readAllData() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var tSh = getOrCreateSheet(ss, 'Teachers', ['email','name','school','passHash','status','createdAt']);
+  var dSh = getOrCreateSheet(ss, 'AppData', ['key','value']);
+  var imgSh = getOrCreateSheet(ss, 'SgkImages', ['chunkIndex','chunkData']);
+
+  var tRows = tSh.getDataRange().getValues();
+  var teachers = [];
+  for (var i = 1; i < tRows.length; i++) {
+    if (tRows[i][0]) {
+      teachers.push({
+        email: String(tRows[i][0]),
+        name: String(tRows[i][1] || ''),
+        school: String(tRows[i][2] || ''),
+        passHash: String(tRows[i][3] || ''),
+        status: String(tRows[i][4] || 'pending'),
+        createdAt: String(tRows[i][5] || '')
+      });
+    }
+  }
+
+  var dRows = dSh.getDataRange().getValues();
+  var kv = {};
+  for (var j = 1; j < dRows.length; j++) {
+    if (dRows[j][0]) kv[String(dRows[j][0])] = String(dRows[j][1] || '');
+  }
+
+  // Reassemble chunked SGK images (avoids Google Sheets 50,000-char cell limit)
+  var imgRows = imgSh.getDataRange().getValues();
+  var imgParts = [];
+  for (var k = 1; k < imgRows.length; k++) {
+    if (imgRows[k][1]) imgParts.push(String(imgRows[k][1]));
+  }
+  var sgkImages = {};
+  try {
+    if (imgParts.length > 0) {
+      sgkImages = JSON.parse(imgParts.join(''));
+    } else if (kv.sgk_images) {
+      sgkImages = JSON.parse(kv.sgk_images);
+    }
+  } catch (e) {}
+
+  var fcMastered = {};
+  try { if (kv.fc_mastered) fcMastered = JSON.parse(kv.fc_mastered); } catch (e) {}
+  var quizAnswers = {};
+  try { if (kv.quiz_answers) quizAnswers = JSON.parse(kv.quiz_answers); } catch (e) {}
+  var planData = {};
+  try { if (kv.plan_data) planData = JSON.parse(kv.plan_data); } catch (e) {}
+
+  return {
+    ok: true,
+    teachers: teachers,
+    live_notice: kv.live_notice || '',
+    sgk_images: sgkImages,
+    fc_mastered: fcMastered,
+    quiz_answers: quizAnswers,
+    plan_data: planData,
+    updatedAt: kv.updatedAt || ''
+  };
+}
+
+function setKv(dSh, key, val) {
+  var rows = dSh.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === key) {
+      dSh.getRange(i + 1, 2).setValue(val);
+      return;
+    }
+  }
+  dSh.appendRow([key, val]);
+}
+
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify(readAllData()))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var payload = JSON.parse(e.postData.contents || '{}');
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var tSh = getOrCreateSheet(ss, 'Teachers', ['email','name','school','passHash','status','createdAt']);
+    var dSh = getOrCreateSheet(ss, 'AppData', ['key','value']);
+    var imgSh = getOrCreateSheet(ss, 'SgkImages', ['chunkIndex','chunkData']);
+
+    if (Array.isArray(payload.teachers)) {
+      tSh.clearContents();
+      tSh.appendRow(['email','name','school','passHash','status','createdAt']);
+      payload.teachers.forEach(function(t) {
+        tSh.appendRow([t.email || '', t.name || '', t.school || '', t.passHash || '', t.status || 'pending', t.createdAt || '']);
+      });
+    }
+    if (payload.live_notice !== undefined) {
+      setKv(dSh, 'live_notice', String(payload.live_notice || ''));
+    }
+    if (payload.fc_mastered !== undefined) {
+      setKv(dSh, 'fc_mastered', JSON.stringify(payload.fc_mastered || {}));
+    }
+    if (payload.quiz_answers !== undefined) {
+      setKv(dSh, 'quiz_answers', JSON.stringify(payload.quiz_answers || {}));
+    }
+    if (payload.plan_data !== undefined) {
+      setKv(dSh, 'plan_data', JSON.stringify(payload.plan_data || {}));
+    }
+    if (payload.sgk_images !== undefined) {
+      var rawImg = JSON.stringify(payload.sgk_images || {});
+      imgSh.clearContents();
+      imgSh.appendRow(['chunkIndex','chunkData']);
+      var chunkSize = 40000;
+      for (var c = 0; c < rawImg.length; c += chunkSize) {
+        imgSh.appendRow([Math.floor(c / chunkSize), rawImg.substring(c, c + chunkSize)]);
+      }
+    }
+    setKv(dSh, 'updatedAt', new Date().toISOString());
+
+    return ContentService.createTextOutput(JSON.stringify(readAllData()))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}`;
+
+function getConfiguredCloudUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = (params.get('sheet') || params.get('db') || '').trim();
+    if (fromQuery && fromQuery.startsWith('https://')) {
+      localStorage.setItem(CLOUD_URL_STORAGE_KEY, fromQuery);
+      return fromQuery;
+    }
+    const saved = (localStorage.getItem(CLOUD_URL_STORAGE_KEY) || '').trim();
+    if (saved) return saved;
+  } catch (e) {}
+  return DEFAULT_GAS_SYNC_URL.trim();
+}
+
+function updateCloudStatusUI(connected, msg) {
+  cloudConnected = connected;
+  const pill = document.getElementById('cloud-status-pill');
+  const badge = document.getElementById('cloud-conn-badge');
+  if (pill) {
+    pill.textContent = connected ? '🟢 Google Sheet Live' : (msg || '⚪ Chế độ cục bộ');
+    pill.className = connected
+      ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/25 text-[10px] font-extrabold text-emerald-100 border border-emerald-300/40'
+      : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-white';
+  }
+  if (badge) {
+    badge.textContent = connected ? '🟢 Đang đồng bộ Google Sheet (4 giây/lần)' : (msg || 'Chưa kết nối');
+    badge.className = connected ? 'text-[11px] font-extrabold text-emerald-700' : 'text-[11px] font-bold text-slate-500';
+  }
+}
+
+function renderLiveNotice(text) {
+  const bar = document.getElementById('live-notice-bar');
+  const el = document.getElementById('live-notice-text');
+  const inp = document.getElementById('cloud-notice-input');
+  if (inp && document.activeElement !== inp) inp.value = text || '';
+  if (!bar || !el) return;
+  if (text && text.trim()) {
+    el.textContent = text.trim();
+    bar.classList.remove('hidden');
+  } else {
+    bar.classList.add('hidden');
+  }
+}
+
+function applySyncedSnapshot(data) {
+  if (!data || !data.ok) return;
+  const snapHash = JSON.stringify({
+    t: data.teachers,
+    n: data.live_notice,
+    u: data.updatedAt,
+    s: Object.keys(data.sgk_images || {}).length,
+    m: Object.keys(data.fc_mastered || {}).length,
+    q: Object.keys(data.quiz_answers || {}).length
+  });
+  if (snapHash === lastSyncHash) return;
+  lastSyncHash = snapHash;
+
+  if (Array.isArray(data.teachers)) {
+    saveTeachersRegistry(data.teachers, true);
+    updateAdminPendingBadge();
+    const modal = document.getElementById('admin-modal');
+    if (modal && !modal.classList.contains('hidden')) renderAdminTeachersList();
+    if (state.user && state.user.role === 'teacher') {
+      const me = data.teachers.find(t => t.email === state.user.email);
+      if (!me || me.status !== 'approved') {
+        saveUserSession(null);
+        applyUserRole(null);
+        showToast('Tài khoản của bạn đã được Admin cập nhật quyền truy cập.', 'info');
+      }
+    }
+  }
+  if (data.sgk_images && typeof data.sgk_images === 'object') {
+    try {
+      const curStr = localStorage.getItem(SGK_IMG_STORAGE_KEY) || '{}';
+      const nextStr = JSON.stringify(data.sgk_images);
+      if (curStr !== nextStr) {
+        localStorage.setItem(SGK_IMG_STORAGE_KEY, nextStr);
+        if (state.lessonViewOpen && state.lessonSubTab === 'content') renderCurriculum();
+      }
+    } catch (e) {}
+  }
+  let progressChanged = false;
+  if (data.fc_mastered && typeof data.fc_mastered === 'object' && Object.keys(data.fc_mastered).length > 0) {
+    if (JSON.stringify(state.fcMastered) !== JSON.stringify(data.fc_mastered)) {
+      state.fcMastered = data.fc_mastered;
+      progressChanged = true;
+    }
+  }
+  if (data.quiz_answers && typeof data.quiz_answers === 'object' && Object.keys(data.quiz_answers).length > 0) {
+    if (JSON.stringify(state.quizAnswers) !== JSON.stringify(data.quiz_answers)) {
+      state.quizAnswers = data.quiz_answers;
+      progressChanged = true;
+    }
+  }
+  if (data.plan_data && typeof data.plan_data === 'object' && Object.keys(data.plan_data).length > 0) {
+    if (JSON.stringify(state.plan) !== JSON.stringify(data.plan_data)) {
+      state.plan = data.plan_data;
+      progressChanged = true;
+    }
+  }
+  if (progressChanged) {
+    saveState(true);
+    if (state.tab === 'glossary') renderGlossary();
+    if (state.tab === 'quiz') renderQuiz();
+  }
+  renderLiveNotice(data.live_notice || '');
+}
+
+async function pullFromGoogleSheet() {
+  if (!sheetSyncUrl) return false;
+  try {
+    const sep = sheetSyncUrl.includes('?') ? '&' : '?';
+    const res = await fetch(`${sheetSyncUrl}${sep}action=pull&_t=${Date.now()}`, { method: 'GET', cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data && data.ok) {
+      updateCloudStatusUI(true);
+      applySyncedSnapshot(data);
+      return true;
+    }
+    throw new Error('Invalid JSON');
+  } catch (e) {
+    updateCloudStatusUI(false, '🟡 Mất kết nối tạm thời');
+    return false;
+  }
+}
+
+async function postToGoogleSheet(payload) {
+  if (!sheetSyncUrl) return false;
+  try {
+    // Use text/plain to avoid CORS OPTIONS preflight on Google Apps Script
+    const res = await fetch(sheetSyncUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data && data.ok) {
+      updateCloudStatusUI(true);
+      applySyncedSnapshot(data);
+      return true;
+    }
+  } catch (e) {
+    console.warn('Google Sheet sync push failed:', e);
+  }
+  return false;
+}
+
+function pushTeachersToCloud(list) {
+  postToGoogleSheet({ teachers: list || [] });
+}
+
+function pushSgkImagesToCloud(allImgs) {
+  postToGoogleSheet({ sgk_images: allImgs || {} });
+}
+
+function pushNoticeToCloud(text) {
+  renderLiveNotice(text);
+  postToGoogleSheet({ live_notice: text || '' });
+}
+
+let progressPushTimer = null;
+function pushLearningProgressToCloud() {
+  if (!sheetSyncUrl) return;
+  clearTimeout(progressPushTimer);
+  progressPushTimer = setTimeout(() => {
+    postToGoogleSheet({
+      fc_mastered: state.fcMastered || {},
+      quiz_answers: state.quizAnswers || {},
+      plan_data: state.plan || {}
+    });
+  }, 600);
+}
+
+function connectGoogleSheetSync(url) {
+  const cleanUrl = (url || '').trim();
+  if (sheetPollTimer) { clearInterval(sheetPollTimer); sheetPollTimer = null; }
+  sheetSyncUrl = cleanUrl;
+  lastSyncHash = '';
+  if (!cleanUrl) {
+    updateCloudStatusUI(false, 'Chưa cấu hình');
+    return false;
+  }
+  updateCloudStatusUI(false, '🟡 Đang kết nối...');
+  pullFromGoogleSheet();
+  sheetPollTimer = setInterval(() => {
+    if (document.visibilityState === 'visible') pullFromGoogleSheet();
+  }, 4000);
+  return true;
+}
+
+function initCloudSyncUI() {
+  const tabTeachers = document.getElementById('admin-tab-teachers');
+  const tabCloud = document.getElementById('admin-tab-cloud');
+  const panelTeachers = document.getElementById('admin-panel-teachers');
+  const panelCloud = document.getElementById('admin-panel-cloud');
+  const urlInp = document.getElementById('cloud-db-url');
+
+  const setSubTab = (which) => {
+    if (which === 'teachers') {
+      panelTeachers.classList.remove('hidden');
+      panelCloud.classList.add('hidden');
+      tabTeachers.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition';
+      tabCloud.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 transition';
+    } else {
+      panelCloud.classList.remove('hidden');
+      panelTeachers.classList.add('hidden');
+      tabCloud.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm transition';
+      tabTeachers.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-indigo-50 hover:text-indigo-700 transition';
+    }
+  };
+  if (tabTeachers) tabTeachers.addEventListener('click', () => setSubTab('teachers'));
+  if (tabCloud) tabCloud.addEventListener('click', () => setSubTab('cloud'));
+
+  const initialUrl = getConfiguredCloudUrl();
+  if (urlInp && initialUrl) urlInp.value = initialUrl;
+
+  document.getElementById('btn-cloud-connect').addEventListener('click', async () => {
+    const val = (urlInp.value || '').trim();
+    if (!val.startsWith('https://script.google.com/')) {
+      showToast('Vui lòng dán đúng link Google Apps Script (bắt đầu bằng https://script.google.com/)', 'info');
+      return;
+    }
+    try { localStorage.setItem(CLOUD_URL_STORAGE_KEY, val); } catch (e) {}
+    connectGoogleSheetSync(val);
+    showToast('Đang kết nối đồng bộ Google Sheet...', 'success');
+  });
+
+  document.getElementById('btn-cloud-push').addEventListener('click', async () => {
+    if (!sheetSyncUrl) {
+      showToast('Hãy dán link Apps Script và bấm Lưu & Kết nối trước.', 'info');
+      return;
+    }
+    let imgs = {};
+    try { imgs = JSON.parse(localStorage.getItem(SGK_IMG_STORAGE_KEY) || '{}'); } catch (e) {}
+    const notice = (document.getElementById('cloud-notice-input').value || '').trim();
+    const ok = await postToGoogleSheet({
+      teachers: loadTeachersRegistry(),
+      sgk_images: imgs,
+      live_notice: notice,
+      fc_mastered: state.fcMastered || {},
+      quiz_answers: state.quizAnswers || {},
+      plan_data: state.plan || {}
+    });
+    showToast(ok ? 'Đã đẩy toàn bộ dữ liệu (GV, ảnh SGK, Flashcards, Quiz, Kế hoạch) lên Google Sheet!' : 'Không thể đẩy dữ liệu — hãy kiểm tra quyền Anyone của Apps Script.', ok ? 'success' : 'info');
+  });
+
+  const btnExport = document.getElementById('btn-export-backup');
+  if (btnExport) {
+    btnExport.addEventListener('click', () => {
+      let imgs = {};
+      try { imgs = JSON.parse(localStorage.getItem(SGK_IMG_STORAGE_KEY) || '{}'); } catch (e) {}
+      const payload = {
+        app: 'Math Lessons in English',
+        exportedAt: new Date().toISOString(),
+        teachers: loadTeachersRegistry(),
+        sgk_images: imgs,
+        live_notice: (document.getElementById('cloud-notice-input')?.value || '').trim(),
+        fc_mastered: state.fcMastered || {},
+        quiz_answers: state.quizAnswers || {},
+        plan_data: state.plan || {}
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `math-lessons-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất file sao lưu toàn bộ dữ liệu (.json)!', 'success');
+    });
+  }
+
+  const inpImport = document.getElementById('inp-import-backup');
+  if (inpImport) {
+    inpImport.addEventListener('change', (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          parsed.ok = true;
+          lastSyncHash = '';
+          applySyncedSnapshot(parsed);
+          if (sheetSyncUrl) {
+            await postToGoogleSheet({
+              teachers: parsed.teachers,
+              sgk_images: parsed.sgk_images,
+              live_notice: parsed.live_notice,
+              fc_mastered: parsed.fc_mastered,
+              quiz_answers: parsed.quiz_answers,
+              plan_data: parsed.plan_data
+            });
+          }
+          showToast('Đã khôi phục toàn bộ dữ liệu từ file sao lưu!', 'success');
+        } catch (err) {
+          showToast('File sao lưu không hợp lệ.', 'error');
+        }
+        inpImport.value = '';
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  document.getElementById('btn-copy-gas-code').addEventListener('click', () => {
+    copyText(GAS_TEMPLATE_CODE);
+    showToast('Đã sao chép mã Apps Script! Dán vào Google Sheet → Apps Script.', 'success');
+  });
+
+  document.getElementById('btn-cloud-share-link').addEventListener('click', () => {
+    const val = (urlInp.value || getConfiguredCloudUrl() || '').trim();
+    if (!val) {
+      showToast('Chưa có đường dẫn Apps Script để tạo link chia sẻ.', 'info');
+      return;
+    }
+    const base = window.location.origin + window.location.pathname;
+    const shareUrl = `${base}?sheet=${encodeURIComponent(val)}`;
+    copyText(shareUrl);
+    showToast('Đã sao chép link đồng bộ! Gửi link này cho điện thoại/máy khác.', 'success');
+  });
+
+  document.getElementById('btn-cloud-disconnect').addEventListener('click', () => {
+    if (sheetPollTimer) { clearInterval(sheetPollTimer); sheetPollTimer = null; }
+    sheetSyncUrl = '';
+    try { localStorage.removeItem(CLOUD_URL_STORAGE_KEY); } catch (e) {}
+    if (urlInp) urlInp.value = '';
+    updateCloudStatusUI(false, 'Đã ngắt kết nối');
+    showToast('Đã ngắt kết nối Google Sheet.', 'info');
+  });
+
+  document.getElementById('btn-cloud-notice-send').addEventListener('click', () => {
+    const txt = (document.getElementById('cloud-notice-input').value || '').trim();
+    pushNoticeToCloud(txt);
+    showToast(cloudConnected ? 'Đã phát thông báo tới mọi thiết bị qua Google Sheet!' : 'Đã hiển thị thông báo cục bộ.', 'success');
+  });
+  document.getElementById('btn-cloud-notice-clear').addEventListener('click', () => {
+    document.getElementById('cloud-notice-input').value = '';
+    pushNoticeToCloud('');
+    showToast('Đã tắt thanh thông báo.', 'info');
+  });
+
+  if (initialUrl) connectGoogleSheetSync(initialUrl);
+}
+
+
+// =========================================================================
+// CLASSROOM TEACHING TOOLKIT (Formula Mask, Audio FX, Timer, Scratchpad, Gift Boxes)
+// =========================================================================
+window.allFormulasHidden = false;
+let isSoundMuted = false;
+
+function playTone(isSuccess) {
+  if (isSoundMuted) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const now = ctx.currentTime;
+    if (isSuccess) {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.09);
+      osc.frequency.setValueAtTime(783.99, now + 0.18);
+      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.40);
+      osc.start(now);
+      osc.stop(now + 0.40);
+    } else {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(160, now + 0.24);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    }
+  } catch (e) {}
+}
+
+function toggleSoundMute() {
+  isSoundMuted = !isSoundMuted;
+  const btn = document.getElementById('dock-sound-btn');
+  if (btn) {
+    btn.className = isSoundMuted
+      ? 'w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-rose-500/60 text-rose-400 flex items-center justify-center transition cursor-pointer'
+      : 'w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 flex items-center justify-center transition cursor-pointer';
+    btn.innerHTML = isSoundMuted
+      ? '<i data-lucide="volume-x" class="w-3.5 h-3.5"></i>'
+      : '<i data-lucide="volume-2" class="w-3.5 h-3.5"></i>';
+    if (window.lucide) lucide.createIcons();
+  }
+  showToast(isSoundMuted ? 'Đã tắt âm thanh hiệu ứng.' : 'Đã bật âm thanh hiệu ứng.', 'info');
+}
+
+function toggleAllFormulas() {
+  window.allFormulasHidden = !window.allFormulasHidden;
+  document.querySelectorAll('.formula-box').forEach(box => {
+    box.classList.toggle('is-hidden', window.allFormulasHidden);
+  });
+  const textEl = document.getElementById('dock-formula-text');
+  if (textEl) textEl.textContent = window.allFormulasHidden ? 'Hiện CT' : 'Ẩn CT';
+  showToast(
+    window.allFormulasHidden
+      ? 'Đã ẩn toàn bộ công thức KaTeX! Nhấn từng khung công thức để mở lẻ.'
+      : 'Đã hiện lại toàn bộ công thức KaTeX.',
+    'info'
+  );
+}
+
+// --- Floating Activity Countdown Timer ---
+let miniTimerDefault = 120;
+let miniTimerRemaining = 120;
+let miniTimerInterval = null;
+
+function formatMiniMMSS(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function syncMiniTimerUI() {
+  const formatted = formatMiniMMSS(Math.max(0, miniTimerRemaining));
+  const disp = document.getElementById('mini-timer-display');
+  const badge = document.getElementById('dock-timer-badge');
+  if (disp) disp.textContent = formatted;
+  if (badge) badge.textContent = formatted;
+}
+
+function toggleMiniTimerPopover(forceState) {
+  const pop = document.getElementById('mini-timer-popover');
+  if (!pop) return;
+  if (typeof forceState === 'boolean') {
+    pop.classList.toggle('hidden', !forceState);
+  } else {
+    pop.classList.toggle('hidden');
+  }
+}
+
+const MINI_TIMER_LABELS = {
+  120: 'Think–Pair–Share (2 phút)',
+  180: 'Exit Ticket (3 phút)',
+  240: 'Pair Work EN (4 phút)',
+  300: 'Thảo luận nhóm (5 phút)',
+  600: 'Luyện tập (10 phút)'
+};
+function setMiniTimerPreset(seconds) {
+  if (miniTimerInterval) { clearInterval(miniTimerInterval); miniTimerInterval = null; }
+  miniTimerDefault = seconds;
+  miniTimerRemaining = seconds;
+  const lbl = document.getElementById('mini-timer-label');
+  const btn = document.getElementById('mini-timer-toggle-btn');
+  if (lbl) lbl.textContent = MINI_TIMER_LABELS[seconds] || `${Math.round(seconds / 60)} phút`;
+  if (btn) btn.textContent = '▶ Bắt đầu';
+  syncMiniTimerUI();
+}
+
+function toggleMiniTimerRun() {
+  const btn = document.getElementById('mini-timer-toggle-btn');
+  if (miniTimerInterval) {
+    clearInterval(miniTimerInterval);
+    miniTimerInterval = null;
+    if (btn) btn.textContent = '▶ Tiếp tục';
+  } else {
+    if (miniTimerRemaining <= 0) miniTimerRemaining = miniTimerDefault;
+    if (btn) btn.textContent = '⏸ Tạm dừng';
+    miniTimerInterval = setInterval(() => {
+      miniTimerRemaining--;
+      syncMiniTimerUI();
+      if (miniTimerRemaining <= 0) {
+        clearInterval(miniTimerInterval);
+        miniTimerInterval = null;
+        if (btn) btn.textContent = '🔔 Hết giờ';
+        playTone(true);
+        showToast('🔔 Đã hết thời gian hoạt động!', 'success');
+      }
+    }, 1000);
+  }
+}
+
+function resetMiniTimer() {
+  if (miniTimerInterval) { clearInterval(miniTimerInterval); miniTimerInterval = null; }
+  miniTimerRemaining = miniTimerDefault;
+  const btn = document.getElementById('mini-timer-toggle-btn');
+  if (btn) btn.textContent = '▶ Bắt đầu';
+  syncMiniTimerUI();
+}
+
+// --- Mystery Gift Box Game inside Bilingual Quiz ---
+const GIFT_BOX_THEMES = [
+  { name: 'Hộp Đỏ Ruby', grad: 'from-rose-500 to-red-600', icon: '🎁' },
+  { name: 'Hộp Xanh Ngọc', grad: 'from-teal-500 to-emerald-600', icon: '🎁' },
+  { name: 'Hộp Tím Hoàng Gia', grad: 'from-indigo-500 to-purple-600', icon: '🎁' }
+];
+const GIFT_REWARDS_POOL = [
+  { label: '+1 điểm cộng', emoji: '⭐', cls: 'text-amber-800 bg-amber-50 border-amber-300' },
+  { label: '+2 điểm cộng', emoji: '🏆', cls: 'text-indigo-800 bg-indigo-50 border-indigo-300' },
+  { label: 'Điểm 10 thưởng', emoji: '💎', cls: 'text-emerald-800 bg-emerald-50 border-emerald-300' },
+  { label: 'Một viên kẹo ngọt', emoji: '🍬', cls: 'text-rose-800 bg-rose-50 border-rose-300' },
+  { label: 'Một lời khen xuất sắc', emoji: '💖', cls: 'text-pink-800 bg-pink-50 border-pink-300' },
+  { label: 'Tràng pháo tay cả lớp', emoji: '👏', cls: 'text-teal-800 bg-teal-50 border-teal-300' }
+];
+
+const giftBoxState = {
+  gradeKey: null,
+  roundOffset: 0,
+  questionIds: [],
+  activeIdx: 0,
+  solved: [false, false, false],
+  rewards: [null, null, null]
+};
+
+function dealGiftBoxRound(advanceOffset = false) {
+  const pool = QUIZ_DATA.filter(q => state.quizGrade === 'all' || String(q.grade) === state.quizGrade);
+  if (pool.length === 0) {
+    giftBoxState.questionIds = [];
+    return;
+  }
+  if (advanceOffset) {
+    giftBoxState.roundOffset = (giftBoxState.roundOffset + 3) % pool.length;
+  }
+  giftBoxState.gradeKey = state.quizGrade;
+  giftBoxState.questionIds = [0, 1, 2].map(i => pool[(giftBoxState.roundOffset + i) % pool.length].id);
+  giftBoxState.activeIdx = 0;
+  giftBoxState.solved = [false, false, false];
+  giftBoxState.rewards = [null, null, null];
+}
+
+function openGiftBoxSlot(slotIdx) {
+  giftBoxState.activeIdx = slotIdx;
+  renderGiftBoxQuiz();
+}
+
+function answerGiftBoxSlot(slotIdx, optIdx) {
+  if (giftBoxState.solved[slotIdx]) return;
+  const qId = giftBoxState.questionIds[slotIdx];
+  const q = QUIZ_DATA.find(item => item.id === qId);
+  if (!q) return;
+  if (optIdx === q.ans) {
+    const reward = GIFT_REWARDS_POOL[Math.floor(Math.random() * GIFT_REWARDS_POOL.length)];
+    giftBoxState.solved[slotIdx] = true;
+    giftBoxState.rewards[slotIdx] = reward;
+    playTone(true);
+    showToast(`🎉 Chúc mừng! Mở trúng phần quà: ${reward.emoji} ${reward.label}!`, 'success');
+  } else {
+    playTone(false);
+    showToast('Chưa chính xác! Hãy thử lại để mở hộp quà nhé!', 'error');
+  }
+  renderGiftBoxQuiz();
+}
+
+function renderGiftBoxQuiz() {
+  if (giftBoxState.gradeKey !== state.quizGrade || giftBoxState.questionIds.length === 0) {
+    dealGiftBoxRound(false);
+  }
+  const container = document.getElementById('quiz-container');
+  const labels = ['A', 'B', 'C', 'D'];
+  const openedCount = giftBoxState.solved.filter(Boolean).length;
+
+  const boxesHtml = [0, 1, 2].map(idx => {
+    const theme = GIFT_BOX_THEMES[idx];
+    const isSolved = giftBoxState.solved[idx];
+    const isActive = giftBoxState.activeIdx === idx;
+    const reward = giftBoxState.rewards[idx];
+    if (isSolved && reward) {
+      return `
+        <button type="button" onclick="openGiftBoxSlot(${idx})" class="p-3 rounded-2xl border-2 ${reward.cls} text-left flex items-center gap-3 shadow-sm transition cursor-pointer ${isActive ? 'ring-2 ring-indigo-500' : ''}">
+          <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-xl shadow-xs shrink-0">${reward.emoji}</div>
+          <div class="min-w-0">
+            <div class="text-[10px] font-extrabold uppercase opacity-75">Đã mở · ${theme.name}</div>
+            <div class="text-xs sm:text-sm font-extrabold truncate">${reward.label}</div>
+          </div>
+        </button>`;
+    }
+    return `
+      <button type="button" onclick="openGiftBoxSlot(${idx})" class="gift-box-idle p-3 rounded-2xl bg-gradient-to-r ${theme.grad} text-white text-left flex items-center gap-3 shadow-md transition cursor-pointer ${isActive ? 'ring-4 ring-amber-400 scale-[1.01]' : 'opacity-95 hover:opacity-100'}">
+        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-xl shrink-0">${theme.icon}</div>
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase text-white/80">Hộp quà #${idx + 1}</div>
+          <div class="text-xs sm:text-sm font-extrabold truncate">${theme.name}</div>
+        </div>
+      </button>`;
+  }).join('');
+
+  const curIdx = giftBoxState.activeIdx;
+  const q = QUIZ_DATA.find(item => item.id === giftBoxState.questionIds[curIdx]);
+  const isSolved = giftBoxState.solved[curIdx];
+  const reward = giftBoxState.rewards[curIdx];
+
+  let questionHtml = '';
+  if (q) {
+    const promptHtml = state.quizLang === 'en'
+      ? `<div class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${q.qEn}</div>`
+      : state.quizLang === 'vi'
+        ? `<div class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${q.qVi}</div>`
+        : `<div class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${q.qEn}</div><div class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">${q.qVi}</div>`;
+
+    questionHtml = `
+      <div class="flex-1 min-h-0 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3 overflow-hidden fade-in">
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span class="inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">🎁 ${GIFT_BOX_THEMES[curIdx].name} · Toán ${q.grade}</span>
+                ${isSolved && reward ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-extrabold ${reward.cls}">${reward.emoji} Quà: ${reward.label}</span>` : ''}
+              </div>
+              ${promptHtml}
+            </div>
+            <button type="button" data-speak-q="${q.qEn.replace(/"/g, '&quot;')}" class="p-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 shrink-0 transition" title="Nghe câu hỏi">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${q.optsEn.map((optEn, oi) => {
+              const optText = state.quizLang === 'vi' ? q.optsVi[oi] : optEn;
+              let cls = 'bg-slate-50 border-slate-200 text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40';
+              if (isSolved && oi === q.ans) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold';
+              return `
+                <button type="button" ${isSolved ? 'disabled' : `onclick="answerGiftBoxSlot(${curIdx}, ${oi})"`} class="text-left px-3.5 py-3 rounded-2xl border-2 text-xs sm:text-sm transition flex items-center gap-2.5 cursor-pointer ${cls}">
+                  <span class="w-7 h-7 rounded-lg bg-white/80 border border-current/20 flex items-center justify-center font-extrabold shrink-0">${labels[oi]}</span>
+                  <span>${optText}</span>
+                </button>`;
+            }).join('')}
+          </div>
+          ${isSolved ? `
+            <div class="text-xs sm:text-sm rounded-2xl px-3.5 py-2.5 bg-emerald-50 text-emerald-900 border border-emerald-200">
+              <strong>✓ Chính xác!</strong> ${state.quizLang === 'vi' ? q.expVi : state.quizLang === 'en' ? q.expEn : `${q.expEn} <span class="text-slate-600">(${q.expVi})</span>`}
+            </div>` : ''}
+        </div>
+        <div class="shrink-0 flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <span class="text-xs font-bold text-slate-500">Đã mở: <strong class="text-indigo-700">${openedCount}/3</strong> hộp quà</span>
+          <button type="button" onclick="dealGiftBoxRound(true); renderGiftBoxQuiz();" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-extrabold shadow-sm transition cursor-pointer">
+            🔄 Đổi 3 hộp quà mới
+          </button>
+        </div>
+      </div>`;
+  }
+
+  container.innerHTML = `
+    <div class="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">${boxesHtml}</div>
+    ${questionHtml}
+  `;
+  container.querySelectorAll('[data-speak-q]').forEach(btn => {
+    btn.addEventListener('click', () => speakEnglish(btn.dataset.speakQ));
+  });
+  if (window.lucide) lucide.createIcons();
+}
+
+// Bind Quiz Mode Switch Buttons (Standard vs Mystery Gift Box)
+document.querySelectorAll('.quiz-mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.quizMode = btn.dataset.quizMode;
+    document.querySelectorAll('.quiz-mode-btn').forEach(b => {
+      const act = b.dataset.quizMode === state.quizMode;
+      b.className = act
+        ? 'quiz-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition cursor-pointer'
+        : 'quiz-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold text-amber-900 hover:bg-amber-100 transition cursor-pointer';
+    });
+    renderQuiz();
+  });
+});
+
+// --- Interactive Writing & Scratchpad Overlay Engine ---
+let isAnnotationActive = false;
+let drawTool = 'pen';
+let drawColor = '#e11d48';
+let strokeSize = 5;
+let boardMode = 'transparent';
+let isDrawing = false;
+let lastPt = { x: 0, y: 0 };
+let canvasHistory = [];
+let pendingTextCoords = { x: 120, y: 160 };
+let isToolbarCollapsed = false;
+
+function resizeAnnotationCanvas(preserveContent) {
+  const canvas = document.getElementById('annotation-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let tempData = null;
+  if (preserveContent && canvas.width > 0 && canvas.height > 0) {
+    try { tempData = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch (e) {}
+  }
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  if (tempData) {
+    try { ctx.putImageData(tempData, 0, 0); } catch (e) {}
+  }
+}
+
+function saveCanvasSnapshot() {
+  const canvas = document.getElementById('annotation-canvas');
+  if (!canvas || canvas.width === 0 || canvas.height === 0) return;
+  const ctx = canvas.getContext('2d');
+  if (canvasHistory.length >= 25) canvasHistory.shift();
+  canvasHistory.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+}
+
+function undoAnnotation() {
+  const canvas = document.getElementById('annotation-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (canvasHistory.length === 0) {
+    showToast('Không còn nét vẽ nào để hoàn tác.', 'info');
+    return;
+  }
+  ctx.putImageData(canvasHistory.pop(), 0, 0);
+}
+
+function clearAnnotationCanvas() {
+  const canvas = document.getElementById('annotation-canvas');
+  if (!canvas) return;
+  saveCanvasSnapshot();
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  cancelCanvasText();
+  showToast('Đã xóa sạch bảng viết!', 'info');
+}
+
+function toggleAnnotationMode(forceState) {
+  isAnnotationActive = typeof forceState === 'boolean' ? forceState : !isAnnotationActive;
+  const layer = document.getElementById('annotation-layer');
+  const dockBtn = document.getElementById('dock-draw-btn');
+  const dockText = document.getElementById('dock-draw-text');
+  if (!layer) return;
+
+  if (isAnnotationActive) {
+    layer.classList.remove('hidden');
+    resizeAnnotationCanvas(true);
+    if (dockBtn) dockBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer';
+    if (dockText) dockText.textContent = 'Đang viết';
+    showToast('Đã bật bút viết trực tiếp! Kéo thanh công cụ để di chuyển.', 'success');
+  } else {
+    layer.classList.add('hidden');
+    cancelCanvasText();
+    if (dockBtn) dockBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-sm transition cursor-pointer';
+    if (dockText) dockText.textContent = 'Bút viết';
+  }
+}
+
+function setDrawTool(tool) {
+  drawTool = tool;
+  cancelCanvasText();
+  ['pen', 'highlighter', 'text', 'eraser'].forEach(t => {
+    const btn = document.getElementById(`tool-${t}`);
+    if (!btn) return;
+    btn.className = t === tool
+      ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-teal-600 text-white cursor-pointer'
+      : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 cursor-pointer';
+  });
+  const canvas = document.getElementById('annotation-canvas');
+  if (canvas) {
+    canvas.style.cursor = tool === 'text' ? 'text' : (tool === 'eraser' ? 'cell' : 'crosshair');
+  }
+}
+
+function setDrawColor(hex) {
+  drawColor = hex;
+  if (drawTool === 'eraser') setDrawTool('pen');
+  document.querySelectorAll('.color-swatch').forEach(el => {
+    if (el.getAttribute('data-color') === hex) {
+      el.classList.add('ring-2', 'ring-white', 'scale-110');
+      el.classList.remove('opacity-80');
+    } else {
+      el.classList.remove('ring-2', 'ring-white', 'scale-110');
+      el.classList.add('opacity-80');
+    }
+  });
+}
+
+function setStrokeSize(size) {
+  strokeSize = size;
+  [2.5, 5, 10].forEach(s => {
+    const btn = document.getElementById(`size-${s}`);
+    if (!btn) return;
+    btn.className = s === size
+      ? 'size-btn w-7 h-7 rounded-lg flex items-center justify-center bg-teal-600 text-white cursor-pointer'
+      : 'size-btn w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:bg-slate-700 cursor-pointer';
+  });
+}
+
+function setBoardMode(mode) {
+  boardMode = mode;
+  const canvas = document.getElementById('annotation-canvas');
+  if (!canvas) return;
+  canvas.classList.remove('board-mode-white', 'board-mode-grid');
+  if (mode === 'white') canvas.classList.add('board-mode-white');
+  if (mode === 'grid') canvas.classList.add('board-mode-grid');
+  ['transparent', 'white', 'grid'].forEach(m => {
+    const btn = document.getElementById(`bmode-${m}`);
+    if (!btn) return;
+    btn.className = m === mode
+      ? 'px-2 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer'
+      : 'px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 cursor-pointer';
+  });
+}
+
+function applyAnnotationCtxStyle(ctx) {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (drawTool === 'eraser') {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = strokeSize * 4.5;
+    ctx.strokeStyle = 'rgba(0,0,0,1)';
+    ctx.fillStyle = 'rgba(0,0,0,1)';
+  } else if (drawTool === 'highlighter') {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = strokeSize * 3.5;
+    ctx.strokeStyle = drawColor;
+    ctx.fillStyle = drawColor;
+  } else {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = strokeSize;
+    ctx.strokeStyle = drawColor;
+    ctx.fillStyle = drawColor;
+  }
+}
+
+function openCanvasTextBox(x, y) {
+  pendingTextCoords = { x, y };
+  const box = document.getElementById('canvas-text-box');
+  const input = document.getElementById('canvas-text-input');
+  if (!box || !input) return;
+  box.style.left = `${Math.max(12, Math.min(x, window.innerWidth - 290))}px`;
+  box.style.top = `${Math.max(12, Math.min(y, window.innerHeight - 180))}px`;
+  box.classList.remove('hidden');
+  input.value = '';
+  setTimeout(() => input.focus(), 30);
+  input.onkeydown = (ev) => {
+    if (ev.key === 'Enter') commitCanvasText();
+    if (ev.key === 'Escape') cancelCanvasText();
+  };
+}
+
+function insertMathSymbol(sym) {
+  const input = document.getElementById('canvas-text-input');
+  if (!input) return;
+  input.value += sym;
+  input.focus();
+}
+
+function commitCanvasText() {
+  const box = document.getElementById('canvas-text-box');
+  const input = document.getElementById('canvas-text-input');
+  if (!box || !input) return;
+  const text = input.value.trim();
+  box.classList.add('hidden');
+  if (!text) return;
+  const canvas = document.getElementById('annotation-canvas');
+  saveCanvasSnapshot();
+  const ctx = canvas.getContext('2d');
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = drawColor;
+  const fontSize = strokeSize === 2.5 ? 20 : (strokeSize === 5 ? 26 : 34);
+  ctx.font = `800 ${fontSize}px Inter, sans-serif`;
+  ctx.fillText(text, pendingTextCoords.x, pendingTextCoords.y + fontSize * 0.4);
+}
+
+function cancelCanvasText() {
+  const box = document.getElementById('canvas-text-box');
+  if (box) box.classList.add('hidden');
+}
+
+function toggleToolbarCollapse() {
+  isToolbarCollapsed = !isToolbarCollapsed;
+  const body = document.getElementById('toolbar-tools-body');
+  const icon = document.getElementById('toolbar-collapse-icon');
+  if (body) body.classList.toggle('hidden', isToolbarCollapsed);
+  if (icon) icon.textContent = isToolbarCollapsed ? '▼' : '▲';
+}
+
+(function initClassroomToolkit() {
+  const canvas = document.getElementById('annotation-canvas');
+  if (canvas) {
+    resizeAnnotationCanvas(false);
+    window.addEventListener('resize', () => resizeAnnotationCanvas(true));
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!isAnnotationActive) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (drawTool === 'text') {
+        openCanvasTextBox(x, y);
+        return;
+      }
+      saveCanvasSnapshot();
+      isDrawing = true;
+      lastPt = { x, y };
+      const ctx = canvas.getContext('2d');
+      applyAnnotationCtxStyle(ctx);
+      ctx.beginPath();
+      ctx.arc(x, y, (drawTool === 'highlighter' ? strokeSize * 2 : strokeSize) / 2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing || !isAnnotationActive) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const ctx = canvas.getContext('2d');
+      applyAnnotationCtxStyle(ctx);
+      ctx.beginPath();
+      ctx.moveTo(lastPt.x, lastPt.y);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      lastPt = { x, y };
+    });
+
+    window.addEventListener('pointerup', () => { isDrawing = false; });
+  }
+
+  // Draggable Annotation Toolbar
+  const toolbar = document.getElementById('annotation-toolbar');
+  const handle = document.getElementById('toolbar-drag-handle');
+  if (toolbar && handle) {
+    let dragging = false, offsetX = 0, offsetY = 0;
+    handle.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      const rect = toolbar.getBoundingClientRect();
+      toolbar.style.transform = 'none';
+      toolbar.style.left = `${rect.left}px`;
+      toolbar.style.top = `${rect.top}px`;
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      toolbar.style.left = `${Math.max(8, Math.min(window.innerWidth - toolbar.offsetWidth - 8, e.clientX - offsetX))}px`;
+      toolbar.style.top = `${Math.max(8, Math.min(window.innerHeight - toolbar.offsetHeight - 8, e.clientY - offsetY))}px`;
+    });
+    handle.addEventListener('pointerup', () => { dragging = false; });
+  }
+
+  if (window.lucide) lucide.createIcons();
+})();
+
 </script>
 </body>
 </html>
