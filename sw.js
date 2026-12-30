@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathen-pwa-v2';
+const CACHE_NAME = 'mathen-pwa-v12';
 const APP_ASSETS = [
   './',
   './index.html',
